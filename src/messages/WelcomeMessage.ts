@@ -3,6 +3,7 @@ import type { AgentInterface, MessageRenderer } from "@mariozechner/pi-web-ui";
 import { registerMessageRenderer } from "@mariozechner/pi-web-ui";
 import { html, LitElement, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { replaceAgentMessages } from "../utils/agent-compat.js";
 import "../components/OrbAnimation.js";
 
 export interface TutorialPrompt {
@@ -55,7 +56,7 @@ export class WelcomeMessageElement extends LitElement {
 	private async selectTutorial(prompt: string) {
 		// Remove this welcome message
 		const messages = this.agent.state.messages.filter((m) => m !== this.message);
-		this.agent.replaceMessages(messages);
+		replaceAgentMessages(this.agent, messages);
 
 		// Send tutorial prompt
 		await this.agentInterface.sendMessage(prompt);
