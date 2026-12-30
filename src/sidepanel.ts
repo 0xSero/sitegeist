@@ -60,6 +60,7 @@ import { NativeInputEventsRuntimeProvider } from "./tools/NativeInputEventsRunti
 import { isToolNavigating, NavigateTool } from "./tools/navigate.js";
 import { createReplTool } from "./tools/repl/repl.js";
 import { BrowserJsRuntimeProvider, NavigateRuntimeProvider } from "./tools/repl/runtime-providers.js";
+import { appendAgentMessage, setAgentModel, setAgentThinkingLevel } from "./utils/agent-compat.js";
 import { syncCustomProviderCorsRules } from "./utils/custom-provider-cors.js";
 import { downloadChatMarkdown } from "./utils/export-chat.js";
 import * as port from "./utils/port.js";
@@ -318,7 +319,7 @@ async function selectDefaultModelForAvailableProvider() {
 		if (modelId) {
 			const model = getModel(provider as any, modelId);
 			if (model) {
-				agent.setModel(model);
+				setAgentModel(agent, model);
 				await storage.settings.set("lastUsedModel", model);
 				renderApp();
 				return;
@@ -330,7 +331,7 @@ async function selectDefaultModelForAvailableProvider() {
 	for (const provider of providers) {
 		const models = getModels(provider as any);
 		if (models.length > 0) {
-			agent.setModel(models[0]);
+			setAgentModel(agent, models[0]);
 			await storage.settings.set("lastUsedModel", models[0]);
 			renderApp();
 			return;
@@ -342,7 +343,7 @@ async function selectDefaultModelForAvailableProvider() {
 	for (const customProvider of customProviders) {
 		const model = customProvider.models?.[0];
 		if (model) {
-			agent.setModel(model);
+			setAgentModel(agent, model);
 			await storage.settings.set("lastUsedModel", model);
 			renderApp();
 			return;
@@ -669,7 +670,7 @@ const createAgent = async (initialState?: Partial<AgentState>, shouldSave = true
 			ModelSelector.open(
 				agent.state.model,
 				(model) => {
-					agent.setModel(model);
+					setAgentModel(agent, model);
 					chatPanel.agentInterface?.requestUpdate();
 					renderApp();
 				},
@@ -677,7 +678,7 @@ const createAgent = async (initialState?: Partial<AgentState>, shouldSave = true
 				{
 					level: agent.state.thinkingLevel,
 					onChange: (level) => {
-						agent.setThinkingLevel(level);
+						setAgentThinkingLevel(agent, level);
 						chatPanel.agentInterface?.requestUpdate();
 						saveSession();
 						renderApp();
@@ -709,7 +710,7 @@ const createAgent = async (initialState?: Partial<AgentState>, shouldSave = true
 			// Only add if URL changed
 			if (!lastUrl || lastUrl !== tab.url) {
 				const navMessage = await createNavigationMessage(tab.url, tab.title || "Untitled", tab.favIconUrl, tab.id);
-				agent.appendMessage(navMessage);
+				appendAgentMessage(agent, navMessage);
 			}
 		},
 		onCostClick: () => {
@@ -1239,7 +1240,7 @@ async function initApp() {
 	// Add welcome message for new sessions
 	if (agent) {
 		const welcomeMessage = createWelcomeMessage(tutorials);
-		agent.appendMessage(welcomeMessage);
+		appendAgentMessage(agent, welcomeMessage);
 	}
 
 	renderApp();
